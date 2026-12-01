@@ -4,7 +4,7 @@ import { useAuth } from '@/_core/hooks/useAuth';
 import { getLoginUrl } from '@/const';
 import { useLocation } from 'wouter';
 import { trpc } from '@/lib/trpc';
-import { getHomeTheme } from '@/homeTheme';
+import { getHomeTheme, HOMEPAGE_THEME } from '@/homeTheme';
 import GtaLaunchHome from './GtaLaunchHome';
 
 type Lang = 'hy' | 'ru' | 'en';
@@ -684,7 +684,7 @@ function OriginalHome({ seasonal = false }: { seasonal?: boolean }) {
 export default function Home() {
   const previewTheme = getHomeTheme();
   const { data: serverTheme } = trpc.homepage.theme.useQuery(undefined, { staleTime: 30_000 });
-  const theme = previewTheme ?? serverTheme ?? 'gta';
+  const theme = previewTheme ?? serverTheme ?? HOMEPAGE_THEME;
   if (theme === 'new-year') return <OriginalHome seasonal />;
   return theme === 'gta' ? <GtaLaunchHome /> : <OriginalHome />;
 }

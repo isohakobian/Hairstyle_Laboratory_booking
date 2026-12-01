@@ -19,7 +19,7 @@ export async function getDb() {
 }
 
 export type HomepageTheme = "original" | "gta" | "new-year" | "new-york";
-const defaultHomepageTheme: HomepageTheme = "gta";
+const defaultHomepageTheme: HomepageTheme = "new-year";
 
 export async function getHomepageTheme(): Promise<HomepageTheme> {
   const db = await getDb();

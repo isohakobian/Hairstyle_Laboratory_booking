@@ -1,6 +1,10 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const themeQuery = vi.hoisted(() => vi.fn(() => ({ data: 'original' as string | undefined })));
+beforeEach(() => themeQuery.mockReturnValue({ data: 'original' }));
+afterEach(cleanup);
 
 vi.mock('@/contexts/LanguageContext', () => ({ useLanguage: () => ({ language: 'ru', setLanguage: vi.fn() }) }));
 vi.mock('@/_core/hooks/useAuth', () => ({ useAuth: () => ({ user: null, isAuthenticated: false, logout: vi.fn() }) }));
@@ -8,7 +12,7 @@ vi.mock('@/const', () => ({ getLoginUrl: () => '/login' }));
 vi.mock('wouter', () => ({ useLocation: () => ['/', vi.fn()] }));
 vi.mock('@/lib/trpc', () => ({
   trpc: {
-    homepage: { theme: { useQuery: () => ({ data: 'original' }) } },
+    homepage: { theme: { useQuery: themeQuery } },
     announcements: { active: { useQuery: () => ({ data: [
       { id: 101, titleRu: 'Первая новость', titleEn: 'First notice', bodyRu: 'Первый текст', bodyEn: 'First text', imageUrl: 'https://example.com/notice-image.webp', startDate: '2026-08-01', endDate: '2026-08-31' },
       { id: 102, titleRu: 'Вторая новость', titleEn: 'Second notice', bodyRu: 'Второй текст', bodyEn: 'Second text', startDate: '2026-08-01', endDate: '2026-08-31' },
@@ -26,6 +30,18 @@ vi.mock('@/lib/trpc', () => ({
 import Home from './Home';
 
 describe('Home service catalog', () => {
+  it('uses the active New Year theme as the first-render fallback while the saved theme is loading', () => {
+    themeQuery.mockReturnValue({ data: undefined });
+    const { container, rerender } = render(<Home />);
+    expect(container.querySelector('.new-year-original-home')).not.toBeNull();
+    expect(container.querySelector('.gta-home')).toBeNull();
+
+    themeQuery.mockReturnValue({ data: 'new-year' });
+    rerender(<Home />);
+    expect(container.querySelector('.new-year-original-home')).not.toBeNull();
+    expect(container.querySelector('.gta-home')).toBeNull();
+  });
+
   it('renders live catalog services in the API order with AMD pricing and deposits', () => {
     const { container } = render(<Home />);
     expect(screen.getByText('Первая услуга')).toBeTruthy();

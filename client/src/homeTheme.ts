@@ -1,6 +1,6 @@
 export type HomeTheme = 'original' | 'gta' | 'new-year';
 
-export const HOMEPAGE_THEME: HomeTheme = 'gta';
+export const HOMEPAGE_THEME: HomeTheme = 'new-year';
 
 /** URL overrides are intentionally kept for private previews and QA. */
 export function getHomeTheme(): HomeTheme | null {
