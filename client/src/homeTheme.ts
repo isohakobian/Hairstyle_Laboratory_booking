@@ -1,6 +1,8 @@
 export type HomeTheme = 'original' | 'gta' | 'new-year';
 
-export const HOMEPAGE_THEME: HomeTheme = 'gta';
+// Keep the first paint aligned with the currently saved seasonal homepage.
+// The server value still takes precedence once homepage.theme resolves.
+export const HOMEPAGE_THEME: HomeTheme = 'new-year';
 
 /** URL overrides are intentionally kept for private previews and QA. */
 export function getHomeTheme(): HomeTheme | null {
