@@ -3,6 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { bookings, clients, loyaltyRedemptions, loyaltyRegistrations, manualVisits } from "../drizzle/schema";
 import { getDb } from "./db";
 import { findOrCreateClient } from "./clientMemory";
+import { getLoyaltyRewardState, LOYALTY_REWARD_AMOUNT_AMD, LOYALTY_VISITS_PER_REWARD } from "./loyaltyRules";
 
 function hashAccessToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
@@ -15,8 +16,8 @@ function createAccessToken() {
 export function calculateLoyaltyProgress(visitCount: number, rewardsUsed: number) {
   const rewardsEarned = Math.floor(visitCount / 5);
   return {
-    stamps: visitCount % 5,
-    visitsRemaining: visitCount % 5 === 0 && rewardsEarned > rewardsUsed ? 0 : 5 - (visitCount % 5),
+    stamps: visitCount % LOYALTY_VISITS_PER_REWARD,
+    visitsRemaining: visitCount % LOYALTY_VISITS_PER_REWARD === 0 && rewardsEarned > rewardsUsed ? 0 : LOYALTY_VISITS_PER_REWARD - (visitCount % LOYALTY_VISITS_PER_REWARD),
     rewardsEarned,
     rewardsAvailable: Math.max(0, rewardsEarned - rewardsUsed),
     rewardsUsed,
@@ -49,12 +50,19 @@ export async function getLoyaltyMember(token: string) {
   ]);
   const visitCount = completedBookings.length + historicalVisits.length;
   const progress = calculateLoyaltyProgress(visitCount, redemptions.length);
+  const rewardState = getLoyaltyRewardState([
+    ...completedBookings.map(visit => `${visit.bookingDate}T12:00:00+04:00`),
+    ...historicalVisits.map(visit => `${visit.visitDate}T12:00:00+04:00`),
+  ], redemptions);
   return {
     name: client.name,
     enrolledAt: registration.enrolledAt,
     visitCount,
     ...progress,
-    rewardAmountAmd: 10000,
+    rewardAmountAmd: LOYALTY_REWARD_AMOUNT_AMD,
+    rewardsAvailable: rewardState.rewardsAvailable,
+    rewardExpiresAt: rewardState.nextExpiry,
+    rewardsExpiringSoon: rewardState.expiringSoon.length,
     visits: [...completedBookings.map(visit => ({ date: visit.bookingDate, serviceName: visit.serviceName })), ...historicalVisits.map(visit => ({ date: visit.visitDate, serviceName: visit.serviceName }))].slice(0, 12),
     redemptions,
   };

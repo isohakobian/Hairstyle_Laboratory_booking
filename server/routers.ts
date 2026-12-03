@@ -5,15 +5,15 @@ import { publicProcedure, router, protectedProcedure } from "./_core/trpc";
 import { z } from "zod";
 import {
   getAllServices, getServiceById, createBookingWithServices, createAdminBooking, getBookingByReference, getBookingById, BookingIntervalConflictError, getHomepageTheme, saveHomepageTheme,
-  getBookingsByEmail, getAllBookings, updateBookingStatus, cancelBookingByClient, isTimeSlotAvailable,
+  getBookingsByEmail, hasClientBookings, getAllBookings, updateBookingStatus, cancelBookingByClient, isTimeSlotAvailable,
   getBlockedDates, blockDate, unblockDate, createReview, getReviewByBookingId, createReviewToken,
   getReviewTokenByHash, markReviewTokenUsed,
   getPublishedReviews, getAllReviews, updateReviewPublished, updateReviewContent, createManagedService, setServiceActive, updateManagedService, updateBookingServices,
   createBookingStatusRecoveryToken, claimBookingStatusRecoveryToken, getSafeBookingStatusesByEmail,
-  deleteBookingAndRelatedData, deleteClientAndRelatedData, declineBookingForInvalidReceipt, getAdminTodaySummary, updateBookingFinalPrice, getCustomDateRangeFinancialTrend, getBookingReminderSettings, getBookingsWithUnresolvedEmailFailures, getUnresolvedEmailDeliveryErrors, getClientDirectory, getClientDatabaseStats, createManualVisit, updateManualVisit, deleteManualVisit, getManualVisitsForClient, getManualVisitAudit, getClientEmailDeliveryHistory, getLatestBookingRescheduleEvent, getBookingPage, getManualDepositSettings, getReviewRequestDashboard, getReviewRequestEmailTemplate, getReviewRequestPage, getReviewRequestStats, getWeeklyBookingSummary, recordClientEmailDelivery, saveBookingReminderSettings, saveManualDepositSettings,   saveReviewRequestEmailTemplate, getPostVisitEmailTemplate, savePostVisitEmailTemplate, getBirthdayEmailTemplate, saveBirthdayEmailTemplate, updateManualDepositStatus, getCrmCampaigns, getCrmCampaignById, createCrmCampaign, updateCrmCampaign, getCrmCampaignDeliveries, getCrmCampaignStats, recordCrmCampaignDelivery, getCrmRecipients, saveClientCrmPreference, getClientCrmPreference, CrmAudienceFilter,
+  deleteBookingAndRelatedData, deleteClientAndRelatedData, declineBookingForInvalidReceipt, getAdminTodaySummary, updateBookingFinalPrice, getCustomDateRangeFinancialTrend, getBookingReminderSettings, getBookingsWithUnresolvedEmailFailures, getUnresolvedEmailDeliveryErrors, getClientDirectory, getClientDatabaseStats, createManualVisit, updateManualVisit, deleteManualVisit, getManualVisitsForClient, getManualVisitAudit, getClientEmailDeliveryHistory, getLatestBookingRescheduleEvent, getBookingPage, getManualDepositSettings, getReviewRequestDashboard, getReviewRequestEmailTemplate, getReviewRequestPage, getReviewRequestStats, getWeeklyBookingSummary, recordClientEmailDelivery, saveBookingReminderSettings, saveManualDepositSettings, saveReviewRequestEmailTemplate, getPostVisitEmailTemplate, savePostVisitEmailTemplate, getBirthdayEmailTemplate, saveBirthdayEmailTemplate, updateManualDepositStatus, getCrmCampaigns, getCrmCampaignById, createCrmCampaign, updateCrmCampaign, getCrmCampaignDeliveries, getCrmCampaignStats, recordCrmCampaignDelivery, getCrmRecipients, saveClientCrmPreference, getClientCrmPreference, claimAutomationEmailDelivery, markAutomationEmailDeliverySent, releaseAutomationEmailDeliveryClaim, CrmAudienceFilter,
 } from "./db";
 import { TRPCError } from "@trpc/server";
-import { buildAppointmentReminderEmail, buildBookingCancelledEmail, buildBookingDeclinedEmail, buildBookingRescheduledEmail, buildClientBookingEmail, buildClientConfirmationEmail, buildCrmBroadcastEmail, buildCrmTestEmail, sendAppointmentReminderEmail, sendBookingCancelledEmail, sendBookingDeclinedEmail, sendBookingEmails, sendBookingRescheduledEmail, sendBookingStatusRecoveryEmail, sendClientBookingRequestEmail, sendConfirmedBookingEmail, sendReviewRequestEmail, sendCrmEmail } from "./bookingEmail";
+import { buildAppointmentReminderEmail, buildBookingCancelledEmail, buildBookingDeclinedEmail, buildBookingRescheduledEmail, buildClientBookingEmail, buildClientConfirmationEmail, buildCrmBroadcastEmail, buildCrmTestEmail, buildLoyaltyWelcomeEmail, sendAppointmentReminderEmail, sendBookingCancelledEmail, sendBookingDeclinedEmail, sendBookingEmails, sendBookingRescheduledEmail, sendBookingStatusRecoveryEmail, sendClientBookingRequestEmail, sendConfirmedBookingEmail, sendReviewRequestEmail, sendCrmEmail } from "./bookingEmail";
 import { createReviewTokenValue, getBookingStatusRecoveryExpiry, getReviewTokenExpiry, hashReviewToken } from "./reviewToken";
 import { blockDates, clearAvailabilityForDates, getAvailabilityWindows, getAvailableSlots, getPublicAvailableDates, setAvailabilityForDates } from "./availability";
 import { completeBooking, createBookingEvent, createManualClient, findOrCreateClient, getClientMemory, getSignedVisitMediaUrl, redeemClientLoyaltyReward, recordReviewRequest, rescheduleBooking, updateClientProfile, uploadVisitMedia } from "./clientMemory";
@@ -50,6 +50,29 @@ function trackClientEmailDelivery(
     await recordClientEmailDelivery({ bookingId, recipientEmail, notificationType, deliveryStatus: "failed", errorMessage: message, isManualResend, emailSubject: preview?.subject, emailText: preview?.text }).catch((recordError: unknown) => console.error("[Client email history] Could not record failure:", recordError));
     console.error(`[Client email] ${notificationType} delivery failed:`, error);
   });
+}
+
+function claimSucceeded(result: unknown) {
+  const header = Array.isArray(result) ? result[0] : result;
+  return typeof header === "object" && header !== null && "affectedRows" in header && (header as { affectedRows?: unknown }).affectedRows === 1;
+}
+
+async function sendFirstBookingWelcome(booking: { id: number; clientId?: number | null; clientName: string; clientEmail?: string | null }) {
+  if (process.env.NODE_ENV === "test" || !booking.clientId || !booking.clientEmail) return;
+  const key = `crm-loyalty-welcome-${booking.clientId}`;
+  const claim = await claimAutomationEmailDelivery(key);
+  if (!claimSucceeded(claim)) return;
+  const email = buildLoyaltyWelcomeEmail(booking.clientName, PUBLIC_BOOKING_URL);
+  try {
+    const result = await sendCrmEmail(booking.clientEmail, email, "crm-loyalty-welcome");
+    const skipped = Boolean(result && typeof result === "object" && "skipped" in result && result.skipped);
+    await markAutomationEmailDeliverySent(key);
+    await recordClientEmailDelivery({ bookingId: booking.id, recipientEmail: booking.clientEmail, notificationType: "crm-loyalty-welcome", deliveryStatus: skipped ? "skipped" : "sent", emailSubject: email.subject, emailText: email.text });
+  } catch (error) {
+    await releaseAutomationEmailDeliveryClaim(key);
+    await recordClientEmailDelivery({ bookingId: booking.id, recipientEmail: booking.clientEmail, notificationType: "crm-loyalty-welcome", deliveryStatus: "failed", errorMessage: error instanceof Error ? error.message : "Unknown loyalty welcome error", emailSubject: email.subject, emailText: email.text }).catch(() => undefined);
+    console.error("[Client email] crm-loyalty-welcome delivery failed:", error);
+  }
 }
 
 async function resendClientBookingNotification(bookingId: number) {
@@ -312,6 +335,7 @@ export const appRouter = router({
           birthday: input.birthday,
           instagram: input.instagram?.trim().replace(/^@/, "") || undefined,
         });
+        const isFirstBooking = !(await hasClientBookings(client.id));
         await saveClientCrmPreference(client.id, input.newsletterConsented === true ? "yes" : "no");
 
         try {
@@ -400,6 +424,8 @@ export const appRouter = router({
           // Email delivery must never block a successfully created booking.
           console.warn('[Booking] Failed to send Gmail booking emails:', e);
         }
+
+        if (isFirstBooking && booking) void sendFirstBookingWelcome(booking);
 
         return booking;
       }),
@@ -538,6 +564,7 @@ export const appRouter = router({
         comment: z.string().trim().max(2000).optional(),
       }))
       .mutation(async ({ input }) => {
+        const isFirstBooking = !(await hasClientBookings(input.clientId));
         let booking;
         try {
           booking = await createAdminBooking(input);
@@ -564,6 +591,7 @@ export const appRouter = router({
           };
           trackClientEmailDelivery(booking.id, booking.clientEmail, "booking-confirmed", sendConfirmedBookingEmail(details), "no", buildClientConfirmationEmail(details));
         }
+        if (isFirstBooking) void sendFirstBookingWelcome(booking);
         return booking;
       }),
     today: adminMiddleware.query(() => getAdminTodaySummary()),
@@ -701,7 +729,7 @@ export const appRouter = router({
       .input(z.object({ campaignId: z.number().int().positive() }))
       .query(({ input }) => getCrmCampaignDeliveries(input.campaignId)),
     crmAudiencePreview: adminMiddleware
-      .input(z.object({ audienceFilter: z.enum(["newsletter_consented", "upcoming_booking", "recent_6m", "specific_service", "inactive_30d", "inactive_60d", "inactive_90d"]), targetServiceId: z.number().int().positive().nullable().optional() }))
+      .input(z.object({ audienceFilter: z.enum(["all_email", "newsletter_consented", "upcoming_booking", "recent_6m", "specific_service", "inactive_30d", "inactive_60d", "inactive_90d"]), targetServiceId: z.number().int().positive().nullable().optional() }))
       .query(({ input }) => getCrmRecipients(input.audienceFilter, input.targetServiceId)),
     crmCampaignStats: adminMiddleware
       .input(z.object({ campaignId: z.number().int().positive() }))
@@ -715,7 +743,7 @@ export const appRouter = router({
         bodyRu: z.string().trim().min(1).max(6000),
         bodyEn: z.string().trim().min(1).max(6000),
         imageUrl: z.string().trim().max(1000).nullable().optional(),
-        audienceFilter: z.enum(["newsletter_consented", "upcoming_booking", "recent_6m", "specific_service", "inactive_30d", "inactive_60d", "inactive_90d"]),
+        audienceFilter: z.enum(["all_email", "newsletter_consented", "upcoming_booking", "recent_6m", "specific_service", "inactive_30d", "inactive_60d", "inactive_90d"]),
         targetServiceId: z.number().int().positive().nullable().optional(),
       }))
       .mutation(async ({ input }) => {

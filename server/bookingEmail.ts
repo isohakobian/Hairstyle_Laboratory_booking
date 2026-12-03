@@ -349,6 +349,28 @@ export function buildAppointmentReminderEmail(details: BookingEmailDetails, stat
   };
 }
 
+export function buildLoyaltyExpiryWarningEmail(clientName: string, bookingUrl: string, expiresAt: Date): EmailMessage {
+  const safeName = escapeHtml(clientName);
+  const safeUrl = escapeHtml(bookingUrl);
+  const dateRu = expiresAt.toLocaleDateString("ru-RU", { timeZone: "Asia/Yerevan" });
+  const dateEn = expiresAt.toLocaleDateString("en-GB", { timeZone: "Asia/Yerevan" });
+  return {
+    subject: `Ваш бонус 10 000 ֏ сгорит ${dateRu} — Hairstyle Laboratory`,
+    text: [`Здравствуйте, ${clientName}!`, `Ваш бонус 10 000 ֏ за 5 визитов действует до ${dateRu}.`, "Его можно использовать на будущую стрижку или моделирование бороды.", `Записаться: ${bookingUrl}`, "", `Hi, ${clientName}!`, `Your 10,000 ֏ reward for 5 visits expires on ${dateEn}.`, "You can use it on a future haircut or beard modeling appointment.", `Book your visit: ${bookingUrl}`, "", "Isaac / Hairstyle Laboratory"].join("\n"),
+    html: `<!doctype html><html><body style="margin:0;background:#F7F5F1;font-family:Arial,sans-serif;color:#17191E;"><div style="max-width:600px;margin:0 auto;padding:36px 24px;"><p style="margin:0 0 8px;color:#A17A2C;font-size:11px;font-weight:700;letter-spacing:2px;">HAIRSTYLE LABORATORY</p><h1 style="margin:0 0 18px;font-family:Georgia,serif;font-size:30px;line-height:1.1;">Your 10,000 ֏ reward is expiring soon</h1><p style="margin:0 0 10px;font-size:15px;line-height:1.6;">Здравствуйте, ${safeName}!</p><p style="margin:0 0 10px;font-size:15px;line-height:1.6;">Ваш бонус 10 000 ֏ за 5 визитов действует до <strong>${dateRu}</strong>.</p><p style="margin:0 0 24px;font-size:15px;line-height:1.6;">Его можно использовать на будущую стрижку или моделирование бороды.</p><p style="margin:0 0 10px;font-size:15px;line-height:1.6;">Hi, ${safeName}. Your reward expires on <strong>${dateEn}</strong> and can be used for a future haircut or beard modeling appointment.</p><a href="${safeUrl}" style="display:inline-block;background:#17191E;color:#FFFFFF;text-decoration:none;padding:14px 20px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Записаться / Book your visit</a><p style="margin:26px 0 0;font-size:15px;line-height:1.6;">See you soon,<br><strong>Isaac</strong></p></div></body></html>`,
+  };
+}
+
+export function buildLoyaltyWelcomeEmail(clientName: string, bookingUrl: string): EmailMessage {
+  const safeName = escapeHtml(clientName);
+  const safeUrl = escapeHtml(bookingUrl);
+  return {
+    subject: "Ваша программа лояльности — 5 визитов = 10 000 ֏ / Your loyalty reward",
+    text: [`Здравствуйте, ${clientName}!`, "Добро пожаловать в Hairstyle Laboratory.", "После 5 завершённых визитов вы получите бонус 10 000 ֏, который можно использовать на будущую стрижку или моделирование бороды.", "Бонус действует 30 дней с момента получения.", `Записаться на следующий визит: ${bookingUrl}`, "", `Hi, ${clientName}!`, "Welcome to Hairstyle Laboratory.", "After 5 completed visits, you receive a 10,000 ֏ reward for a future haircut or beard modeling appointment.", "The reward is valid for 30 days after it is earned.", `Book your next visit: ${bookingUrl}`, "", "Isaac / Hairstyle Laboratory"].join("\n"),
+    html: `<!doctype html><html><body style="margin:0;background:#F7F5F1;font-family:Arial,sans-serif;color:#17191E;"><div style="max-width:600px;margin:0 auto;padding:36px 24px;"><p style="margin:0 0 8px;color:#A17A2C;font-size:11px;font-weight:700;letter-spacing:2px;">HAIRSTYLE LABORATORY</p><h1 style="margin:0 0 18px;font-family:Georgia,serif;font-size:30px;line-height:1.1;">Welcome to the loyalty program</h1><p style="margin:0 0 10px;font-size:15px;line-height:1.6;">Здравствуйте, ${safeName}!</p><p style="margin:0 0 10px;font-size:15px;line-height:1.6;">После <strong>5 завершённых визитов</strong> вы получите бонус <strong>10 000 ֏</strong> на будущую стрижку или моделирование бороды.</p><p style="margin:0 0 24px;font-size:15px;line-height:1.6;">Бонус действует 30 дней с момента получения.</p><p style="margin:0 0 20px;font-size:15px;line-height:1.6;">Hi, ${safeName}. After <strong>5 completed visits</strong>, you receive a <strong>10,000 ֏ reward</strong> for a future haircut or beard modeling appointment. It is valid for 30 days after it is earned.</p><a href="${safeUrl}" style="display:inline-block;background:#17191E;color:#FFFFFF;text-decoration:none;padding:14px 20px;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;">Записаться / Book your visit</a><p style="margin:26px 0 0;font-size:15px;line-height:1.6;">See you soon,<br><strong>Isaac</strong></p></div></body></html>`,
+  };
+}
+
 export function buildWeeklyBookingSummaryEmail(summary: WeeklyBookingSummary): EmailMessage {
   const period = `${summary.start.toLocaleDateString("en-GB", { timeZone: "Asia/Yerevan" })}–${new Date(summary.end.getTime() - 1).toLocaleDateString("en-GB", { timeZone: "Asia/Yerevan" })}`;
   const rows: Array<[string, number]> = [

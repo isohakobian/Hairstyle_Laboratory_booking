@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, like, lt, l
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, InsertBooking, InsertBookingService, users, services, bookings, bookingServices, reviewTokens, bookingStatusRecoveryTokens, bookingEvents, visitMedia, reviewRequestHistory, clientEmailDeliveries, reviews, clients, emailTemplates, availabilityWindows, manualDepositSettings, automationEmailDeliveries, bookingReminderDeliveries, bookingReminderSettings, crmCampaigns, clientCrmPreferences, crmCampaignDeliveries, manualVisits, manualVisitAuditLog, loyaltyRegistrations, loyaltyRedemptions, siteSettings, CrmCampaign, ClientCrmPreference } from "../drizzle/schema";
 import { ENV } from './_core/env';
+import { getLoyaltyRewardState, LOYALTY_REWARD_AMOUNT_AMD, LOYALTY_VISITS_PER_REWARD } from './loyaltyRules';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -306,6 +307,13 @@ export async function getBookingsByEmail(email: string) {
   return db.select().from(bookings).where(eq(bookings.clientEmail, email));
 }
 
+export async function hasClientBookings(clientId: number) {
+  const db = await getDb();
+  if (!db) return false;
+  const result = await db.select({ id: bookings.id }).from(bookings).where(eq(bookings.clientId, clientId)).limit(1);
+  return result.length > 0;
+}
+
 export async function createBookingStatusRecoveryToken(clientEmail: string, tokenHash: string, expiresAt: Date) {
   const db = await getDb();
   if (!db) throw new Error("Database not available");
@@ -481,20 +489,32 @@ export async function getClientDirectory() {
     phone: clients.phone,
     email: clients.email,
     updatedAt: clients.updatedAt,
-  }).from(clients).orderBy(desc(clients.updatedAt)), db.select({ clientId: loyaltyRegistrations.clientId }).from(loyaltyRegistrations), db.select({ clientId: bookings.clientId }).from(bookings).where(isNotNull(bookings.completedAt)), db.select({ clientId: manualVisits.clientId }).from(manualVisits), db.select({ clientId: loyaltyRedemptions.clientId }).from(loyaltyRedemptions)]);
+  }).from(clients).orderBy(desc(clients.updatedAt)), db.select({ clientId: loyaltyRegistrations.clientId }).from(loyaltyRegistrations), db.select({ clientId: bookings.clientId, bookingDate: bookings.bookingDate, bookingTime: bookings.bookingTime }).from(bookings).where(isNotNull(bookings.completedAt)), db.select({ clientId: manualVisits.clientId, visitDate: manualVisits.visitDate }).from(manualVisits), db.select({ clientId: loyaltyRedemptions.clientId, redeemedAt: loyaltyRedemptions.redeemedAt }).from(loyaltyRedemptions)]);
   const registeredIds = new Set(registrations.map(row => row.clientId));
   const visitCounts = new Map<number, number>();
   [...completedBookings, ...historicalVisits].forEach(row => {
     if (row.clientId) visitCounts.set(row.clientId, (visitCounts.get(row.clientId) ?? 0) + 1);
   });
-  const redemptionCounts = new Map<number, number>();
-  redemptions.forEach(row => redemptionCounts.set(row.clientId, (redemptionCounts.get(row.clientId) ?? 0) + 1));
   // Keep the complete CRM directory visible; the card uses this flag to decide
   // whether the loyalty progress and reward UI should be shown.
   return directory.map(client => {
     const loyaltyVisitCount = visitCounts.get(client.id) ?? 0;
-    const loyaltyRewardAvailable = Math.max(0, Math.floor(loyaltyVisitCount / 5) - (redemptionCounts.get(client.id) ?? 0));
-    return { ...client, loyaltyRegistered: registeredIds.has(client.id), loyaltyVisitCount, loyaltyRewardAvailable };
+    const visitDates = [
+      ...completedBookings.filter(row => row.clientId === client.id).map(row => `${row.bookingDate}T${row.bookingTime}:00+04:00`),
+      ...historicalVisits.filter(row => row.clientId === client.id).map(row => `${row.visitDate}T12:00:00+04:00`),
+    ];
+    const clientRedemptions = redemptions.filter(row => row.clientId === client.id);
+    const rewardState = getLoyaltyRewardState(visitDates, clientRedemptions);
+    return {
+      ...client,
+      loyaltyRegistered: registeredIds.has(client.id),
+      loyaltyVisitCount,
+      loyaltyRewardAvailable: rewardState.rewardsAvailable,
+      loyaltyRewardAmountAmd: LOYALTY_REWARD_AMOUNT_AMD,
+      loyaltyRewardExpiresAt: rewardState.nextExpiry,
+      loyaltyRewardsExpiringSoon: rewardState.expiringSoon.length,
+      loyaltyVisitsPerReward: LOYALTY_VISITS_PER_REWARD,
+    };
   });
 }
 
@@ -1539,7 +1559,7 @@ export async function markReviewTokenUsed(id: number) {
   return db.update(reviewTokens).set({ usedAt: new Date() }).where(and(eq(reviewTokens.id, id), isNull(reviewTokens.usedAt)));
 }
 
-export type CrmAudienceFilter = "newsletter_consented" | "upcoming_booking" | "recent_6m" | "specific_service" | "inactive_30d" | "inactive_60d" | "inactive_90d";
+export type CrmAudienceFilter = "all_email" | "newsletter_consented" | "upcoming_booking" | "recent_6m" | "specific_service" | "inactive_30d" | "inactive_60d" | "inactive_90d";
 
 export type CrmCampaignInput = {
   title: string;
@@ -1609,6 +1629,7 @@ export async function getCrmRecipients(filter: CrmAudienceFilter, targetServiceI
       if (filter === "newsletter_consented") return client.newsletterConsented;
       if (filter === "upcoming_booking") return eligibleIds.has(client.id);
       if (inactiveDays) return client.newsletterConsented && inactiveIds.has(client.id) && !upcomingClientIds.has(client.id);
+      if (filter === "all_email") return true;
       return client.newsletterConsented && eligibleIds.has(client.id);
     });
 }

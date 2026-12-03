@@ -3,6 +3,7 @@ import { bookingEvents, bookings, bookingServices, clients, loyaltyRedemptions, 
 import { getDb } from "./db";
 import { getAvailableSlots } from "./availability";
 import { storageGetSignedUrl, storagePut } from "./storage";
+import { getLoyaltyRewardState, LOYALTY_REWARD_AMOUNT_AMD, LOYALTY_VISITS_PER_REWARD } from "./loyaltyRules";
 
 export type ClientIdentity = {
   name: string;
@@ -271,10 +272,15 @@ export async function getClientMemory(clientId: number) {
     serviceIdsByBooking.set(service.bookingId, selected);
   });
 
-  const loyaltyVisitCount = completedVisits.length + historicalVisits.length;
-  const loyaltyStamps = loyaltyVisitCount % 5;
-  const loyaltyRewardsEarned = Math.floor(loyaltyVisitCount / 5);
-  const loyaltyRewardsAvailable = Math.max(0, loyaltyRewardsEarned - redemptions.length);
+  const loyaltyVisitDates = [
+    ...completedVisits.map(visit => `${visit.bookingDate}T${visit.bookingTime}:00+04:00`),
+    ...historicalVisits.map(visit => `${visit.visitDate}T12:00:00+04:00`),
+  ];
+  const loyaltyVisitCount = loyaltyVisitDates.length;
+  const loyaltyStamps = loyaltyVisitCount % LOYALTY_VISITS_PER_REWARD;
+  const loyaltyRewardsEarned = Math.floor(loyaltyVisitCount / LOYALTY_VISITS_PER_REWARD);
+  const rewardState = getLoyaltyRewardState(loyaltyVisitDates, redemptions);
+  const loyaltyRewardsAvailable = rewardState.rewardsAvailable;
 
   return {
     profile,
@@ -294,10 +300,12 @@ export async function getClientMemory(clientId: number) {
       loyalty: {
         visitCount: loyaltyVisitCount,
         stamps: loyaltyStamps,
-        stampsRequired: 5,
+        stampsRequired: LOYALTY_VISITS_PER_REWARD,
         rewardsEarned: loyaltyRewardsEarned,
         rewardsAvailable: loyaltyRewardsAvailable,
-        rewardAmountAmd: 10000,
+        rewardAmountAmd: LOYALTY_REWARD_AMOUNT_AMD,
+        rewardExpiresAt: rewardState.nextExpiry,
+        rewardsExpiringSoon: rewardState.expiringSoon.length,
         redemptions,
       },
     },

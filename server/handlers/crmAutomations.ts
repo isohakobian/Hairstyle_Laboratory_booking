@@ -3,13 +3,14 @@ import {
   claimAutomationEmailDelivery,
   getBirthdayCrmCandidates,
   getBirthdayEmailTemplate,
+  getClientDirectory,
   getPostVisitCrmCandidates,
   getPostVisitEmailTemplate,
   markAutomationEmailDeliverySent,
   recordClientEmailDelivery,
   releaseAutomationEmailDeliveryClaim,
 } from "../db";
-import { buildConfiguredBirthdayEmail, buildConfiguredPostVisitEmail, sendCrmEmail } from "../bookingEmail";
+import { buildConfiguredBirthdayEmail, buildConfiguredPostVisitEmail, buildLoyaltyExpiryWarningEmail, sendCrmEmail } from "../bookingEmail";
 import { sdk } from "../_core/sdk";
 
 const BOOKING_URL = "https://isaacbarber-axczkyb2.manus.space/booking";
@@ -110,16 +111,46 @@ async function runBirthdayGreetings() {
   return { date: today, checked: candidates.length, sent, skipped, failures };
 }
 
+async function runLoyaltyExpiryWarnings() {
+  if (process.env.NODE_ENV === "test") return { checked: 0, sent: 0, skipped: 0, failures: [] as Array<{ key: string; message: string }> };
+  const candidates = (await getClientDirectory()).filter(client => client.loyaltyRegistered && client.email && client.loyaltyRewardsExpiringSoon > 0 && client.loyaltyRewardExpiresAt);
+  let sent = 0;
+  let skipped = 0;
+  const failures: Array<{ key: string; message: string }> = [];
+  for (const candidate of candidates) {
+    const expiresAt = new Date(candidate.loyaltyRewardExpiresAt!);
+    const expiryDate = expiresAt.toISOString().slice(0, 10);
+    const key = `crm-loyalty-expiry-${candidate.id}-${expiryDate}`;
+    const claim = await claimAutomationEmailDelivery(key);
+    if (!wasClaimed(claim)) {
+      skipped += 1;
+      continue;
+    }
+    const email = buildLoyaltyExpiryWarningEmail(candidate.name, BOOKING_URL, expiresAt);
+    try {
+      const result = await sendCrmEmail(candidate.email!, email, "crm-loyalty-expiry-warning");
+      const skippedDelivery = Boolean(result && typeof result === "object" && "skipped" in result && result.skipped);
+      await markAutomationEmailDeliverySent(key);
+      if (skippedDelivery) skipped += 1;
+      else sent += 1;
+    } catch (error) {
+      await releaseAutomationEmailDeliveryClaim(key);
+      failures.push({ key, message: error instanceof Error ? error.message : "Unknown loyalty expiry email error" });
+    }
+  }
+  return { checked: candidates.length, sent, skipped, failures };
+}
+
 export async function crmAutomationsHandler(req: Request, res: Response) {
   try {
     const user = await sdk.authenticateRequest(req);
     if (!user.isCron || !user.taskUid) return res.status(403).json({ error: "cron-only" });
-    const [postVisit, birthdays] = await Promise.all([runPostVisitCheckIns(), runBirthdayGreetings()]);
-    const failures = [...postVisit.failures, ...birthdays.failures];
+    const [postVisit, birthdays, loyaltyExpiry] = await Promise.all([runPostVisitCheckIns(), runBirthdayGreetings(), runLoyaltyExpiryWarnings()]);
+    const failures = [...postVisit.failures, ...birthdays.failures, ...loyaltyExpiry.failures];
     if (failures.length > 0) {
-      return res.status(500).json({ error: "crm-delivery-failed", postVisit, birthdays, failures, context: { taskUid: user.taskUid, url: req.originalUrl }, timestamp: new Date().toISOString() });
+      return res.status(500).json({ error: "crm-delivery-failed", postVisit, birthdays, loyaltyExpiry, failures, context: { taskUid: user.taskUid, url: req.originalUrl }, timestamp: new Date().toISOString() });
     }
-    return res.json({ ok: true, postVisit, birthdays });
+    return res.json({ ok: true, postVisit, birthdays, loyaltyExpiry });
   } catch (error) {
     console.error("[CRM automations] Scheduled handler failed:", error);
     return res.status(500).json({ error: error instanceof Error ? error.message : "crm-automations-failed", stack: error instanceof Error ? error.stack : undefined, context: { url: req.originalUrl }, timestamp: new Date().toISOString() });

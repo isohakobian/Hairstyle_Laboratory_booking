@@ -5,7 +5,7 @@ import { Loader2, Eye, X } from 'lucide-react';
 import CrmTemplateEditor from './CrmTemplateEditor';
 
 type Language = 'ru' | 'en';
-type AudienceFilter = 'newsletter_consented' | 'upcoming_booking' | 'recent_6m' | 'specific_service' | 'inactive_30d' | 'inactive_60d' | 'inactive_90d';
+type AudienceFilter = 'all_email' | 'newsletter_consented' | 'upcoming_booking' | 'recent_6m' | 'specific_service' | 'inactive_30d' | 'inactive_60d' | 'inactive_90d';
 
 type CampaignForm = {
   title: string;
@@ -25,7 +25,7 @@ const emptyForm = (): CampaignForm => ({
   bodyRu: '',
   bodyEn: '',
   imageUrl: '',
-  audienceFilter: 'upcoming_booking',
+  audienceFilter: 'all_email',
   targetServiceId: '',
 });
 
@@ -161,6 +161,7 @@ export default function CrmManager({ language }: { language: Language }) {
   const inputStyle: React.CSSProperties = { width: '100%', padding: '0.7rem 0', background: 'transparent', border: 'none', borderBottom: '1px solid hsl(var(--border))', color: 'hsl(var(--foreground))', outline: 'none', fontFamily: "'Inter', sans-serif", fontSize: '0.875rem' };
   const labelStyle: React.CSSProperties = { fontFamily: "'Inter', sans-serif", fontSize: '0.625rem', fontWeight: 600, letterSpacing: '0.13em', textTransform: 'uppercase', color: 'hsl(var(--muted-foreground))' };
   const audienceLabel = (value: AudienceFilter) => ({
+    all_email: ru ? 'Все клиенты с email' : 'All clients with email',
     newsletter_consented: ru ? 'Только согласившиеся на новости' : 'Newsletter consented',
     upcoming_booking: ru ? 'Клиенты с ближайшей записью' : 'Clients with an upcoming booking',
     recent_6m: ru ? 'Были у меня за последние 6 месяцев' : 'Visited in the last 6 months',
@@ -182,7 +183,8 @@ export default function CrmManager({ language }: { language: Language }) {
         {previewLoading ? <span style={{ ...labelStyle, display: 'inline-flex', gap: '0.35rem', alignItems: 'center' }}><Loader2 size={12} className="animate-spin" />{ru ? 'Считаю аудиторию…' : 'Counting audience…'}</span> : <span style={{ ...labelStyle, color: 'var(--gold-mid)' }}>{ru ? `${previewRecipients?.length ?? 0} получателей` : `${previewRecipients?.length ?? 0} recipients`}</span>}
       </div>
 
-      <div style={{ display: 'grid', gap: '1rem' }}>
+        <div style={{ display: 'grid', gap: '1rem' }}>
+        <button type="button" className="btn-outline" onClick={() => setForm({ ...emptyForm(), title: ru ? 'Loyalty — бонус 10 000 ֏' : 'Loyalty — 10,000 ֏ reward', subjectRu: 'Ваша программа лояльности: 5 визитов = 10 000 ֏', subjectEn: 'Your loyalty reward: 5 visits = 10,000 ֏', bodyRu: 'Здравствуйте, {{clientName}}!\n\nПосле 5 завершённых визитов вы получите бонус 10 000 ֏ на будущую стрижку или моделирование бороды.\n\nБонус действует 30 дней с момента получения.\n\nЗаписаться: {{bookingUrl}}\n\nIsaac / Hairstyle Laboratory', bodyEn: 'Hi, {{clientName}}!\n\nAfter 5 completed visits, you receive a 10,000 ֏ reward for a future haircut or beard modeling appointment.\n\nThe reward is valid for 30 days after it is earned.\n\nBook your visit: {{bookingUrl}}\n\nIsaac / Hairstyle Laboratory' })} style={{ justifySelf: 'start', fontSize: '0.65rem', borderColor: 'var(--gold-mid)', color: 'var(--gold-mid)' }}>{ru ? 'Заполнить loyalty-письмо' : 'Use loyalty template'}</button>
         <label style={{ display: 'grid', gap: '0.4rem' }}><span style={labelStyle}>{ru ? 'Название кампании' : 'Campaign name'}</span><input value={form.title} onChange={event => update('title', event.target.value)} placeholder={ru ? 'Например: Отпуск в ноябре' : 'For example: November vacation'} style={inputStyle} /></label>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(15rem, 1fr))', gap: '1rem' }}>
           <label style={{ display: 'grid', gap: '0.4rem' }}><span style={labelStyle}>RU · {ru ? 'Тема' : 'Subject'}</span><input value={form.subjectRu} onChange={event => update('subjectRu', event.target.value)} style={inputStyle} /></label>
@@ -207,7 +209,7 @@ export default function CrmManager({ language }: { language: Language }) {
           {uploadMutation.isPending && <p aria-live="polite" style={{ ...labelStyle, margin: '0.6rem 0 0', fontSize: '0.5625rem' }}>{ru ? 'Загружаю баннер…' : 'Uploading banner…'}</p>}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(15rem, 1fr))', gap: '1rem' }}>
-          <label style={{ display: 'grid', gap: '0.4rem' }}><span style={labelStyle}>{ru ? 'Аудитория' : 'Audience'}</span><select value={form.audienceFilter} onChange={event => update('audienceFilter', event.target.value)} style={{ ...inputStyle, background: 'hsl(var(--card))' }}>{(['upcoming_booking', 'newsletter_consented', 'recent_6m', 'inactive_30d', 'inactive_60d', 'inactive_90d', 'specific_service'] as AudienceFilter[]).map(value => <option key={value} value={value}>{audienceLabel(value)}</option>)}</select></label>
+          <label style={{ display: 'grid', gap: '0.4rem' }}><span style={labelStyle}>{ru ? 'Аудитория' : 'Audience'}</span><select value={form.audienceFilter} onChange={event => update('audienceFilter', event.target.value)} style={{ ...inputStyle, background: 'hsl(var(--card))' }}>{(['all_email', 'upcoming_booking', 'newsletter_consented', 'recent_6m', 'inactive_30d', 'inactive_60d', 'inactive_90d', 'specific_service'] as AudienceFilter[]).map(value => <option key={value} value={value}>{audienceLabel(value)}</option>)}</select></label>
           {form.audienceFilter === 'specific_service' && <label style={{ display: 'grid', gap: '0.4rem' }}><span style={labelStyle}>{ru ? 'Оказанная услуга' : 'Completed service'}</span><select value={form.targetServiceId} onChange={event => update('targetServiceId', event.target.value)} style={{ ...inputStyle, background: 'hsl(var(--card))' }}><option value="">{ru ? 'Выбери процедуру' : 'Choose a service'}</option>{(services ?? []).map(service => <option key={service.id} value={service.id}>{service.nameRu} / {service.nameEn}</option>)}</select></label>}
         </div>
         {form.audienceFilter === 'specific_service' && form.targetServiceId && <div style={{ padding: '0.85rem 1rem', border: '1px solid color-mix(in srgb, var(--gold-mid) 45%, hsl(var(--border)))', background: 'color-mix(in srgb, var(--gold-mid) 7%, hsl(var(--card)))' }}>
