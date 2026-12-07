@@ -59,6 +59,8 @@ function claimSucceeded(result: unknown) {
 
 async function sendFirstBookingWelcome(booking: { id: number; clientId?: number | null; clientName: string; clientEmail?: string | null }) {
   if (process.env.NODE_ENV === "test" || !booking.clientId || !booking.clientEmail) return;
+  const preference = await getClientCrmPreference(booking.clientId);
+  if (preference?.newsletterConsented !== "yes") return;
   const key = `crm-loyalty-welcome-${booking.clientId}`;
   const claim = await claimAutomationEmailDelivery(key);
   if (!claimSucceeded(claim)) return;
@@ -729,7 +731,7 @@ export const appRouter = router({
       .input(z.object({ campaignId: z.number().int().positive() }))
       .query(({ input }) => getCrmCampaignDeliveries(input.campaignId)),
     crmAudiencePreview: adminMiddleware
-      .input(z.object({ audienceFilter: z.enum(["all_email", "newsletter_consented", "upcoming_booking", "recent_6m", "specific_service", "inactive_30d", "inactive_60d", "inactive_90d"]), targetServiceId: z.number().int().positive().nullable().optional() }))
+      .input(z.object({ audienceFilter: z.enum(["newsletter_consented", "upcoming_booking", "recent_6m", "specific_service", "inactive_30d", "inactive_60d", "inactive_90d"]), targetServiceId: z.number().int().positive().nullable().optional() }))
       .query(({ input }) => getCrmRecipients(input.audienceFilter, input.targetServiceId)),
     crmCampaignStats: adminMiddleware
       .input(z.object({ campaignId: z.number().int().positive() }))
@@ -743,7 +745,7 @@ export const appRouter = router({
         bodyRu: z.string().trim().min(1).max(6000),
         bodyEn: z.string().trim().min(1).max(6000),
         imageUrl: z.string().trim().max(1000).nullable().optional(),
-        audienceFilter: z.enum(["all_email", "newsletter_consented", "upcoming_booking", "recent_6m", "specific_service", "inactive_30d", "inactive_60d", "inactive_90d"]),
+        audienceFilter: z.enum(["newsletter_consented", "upcoming_booking", "recent_6m", "specific_service", "inactive_30d", "inactive_60d", "inactive_90d"]),
         targetServiceId: z.number().int().positive().nullable().optional(),
       }))
       .mutation(async ({ input }) => {

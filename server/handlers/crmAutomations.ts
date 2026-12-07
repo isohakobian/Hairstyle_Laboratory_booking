@@ -113,7 +113,7 @@ async function runBirthdayGreetings() {
 
 async function runLoyaltyExpiryWarnings() {
   if (process.env.NODE_ENV === "test") return { checked: 0, sent: 0, skipped: 0, failures: [] as Array<{ key: string; message: string }> };
-  const candidates = (await getClientDirectory()).filter(client => client.loyaltyRegistered && client.email && client.loyaltyRewardsExpiringSoon > 0 && client.loyaltyRewardExpiresAt);
+  const candidates = (await getClientDirectory()).filter(client => client.loyaltyRegistered && client.newsletterConsented === "yes" && client.email && client.loyaltyRewardsExpiringSoon > 0 && client.loyaltyRewardExpiresAt);
   let sent = 0;
   let skipped = 0;
   const failures: Array<{ key: string; message: string }> = [];

@@ -488,8 +488,9 @@ export async function getClientDirectory() {
     name: clients.name,
     phone: clients.phone,
     email: clients.email,
+    newsletterConsented: clientCrmPreferences.newsletterConsented,
     updatedAt: clients.updatedAt,
-  }).from(clients).orderBy(desc(clients.updatedAt)), db.select({ clientId: loyaltyRegistrations.clientId }).from(loyaltyRegistrations), db.select({ clientId: bookings.clientId, bookingDate: bookings.bookingDate, bookingTime: bookings.bookingTime }).from(bookings).where(isNotNull(bookings.completedAt)), db.select({ clientId: manualVisits.clientId, visitDate: manualVisits.visitDate }).from(manualVisits), db.select({ clientId: loyaltyRedemptions.clientId, redeemedAt: loyaltyRedemptions.redeemedAt }).from(loyaltyRedemptions)]);
+  }).from(clients).leftJoin(clientCrmPreferences, eq(clientCrmPreferences.clientId, clients.id)).orderBy(desc(clients.updatedAt)), db.select({ clientId: loyaltyRegistrations.clientId }).from(loyaltyRegistrations), db.select({ clientId: bookings.clientId, bookingDate: bookings.bookingDate, bookingTime: bookings.bookingTime }).from(bookings).where(isNotNull(bookings.completedAt)), db.select({ clientId: manualVisits.clientId, visitDate: manualVisits.visitDate }).from(manualVisits), db.select({ clientId: loyaltyRedemptions.clientId, redeemedAt: loyaltyRedemptions.redeemedAt }).from(loyaltyRedemptions)]);
   const registeredIds = new Set(registrations.map(row => row.clientId));
   const visitCounts = new Map<number, number>();
   [...completedBookings, ...historicalVisits].forEach(row => {
@@ -1559,7 +1560,7 @@ export async function markReviewTokenUsed(id: number) {
   return db.update(reviewTokens).set({ usedAt: new Date() }).where(and(eq(reviewTokens.id, id), isNull(reviewTokens.usedAt)));
 }
 
-export type CrmAudienceFilter = "all_email" | "newsletter_consented" | "upcoming_booking" | "recent_6m" | "specific_service" | "inactive_30d" | "inactive_60d" | "inactive_90d";
+export type CrmAudienceFilter = "newsletter_consented" | "upcoming_booking" | "recent_6m" | "specific_service" | "inactive_30d" | "inactive_60d" | "inactive_90d";
 
 export type CrmCampaignInput = {
   title: string;
@@ -1625,12 +1626,11 @@ export async function getCrmRecipients(filter: CrmAudienceFilter, targetServiceI
   return rows
     .map(row => ({ ...row.client, newsletterConsented: row.preference?.newsletterConsented === "yes" }))
     .filter(client => {
-      if (!client.email) return false;
+      if (!client.email || !client.newsletterConsented) return false;
       if (filter === "newsletter_consented") return client.newsletterConsented;
       if (filter === "upcoming_booking") return eligibleIds.has(client.id);
       if (inactiveDays) return client.newsletterConsented && inactiveIds.has(client.id) && !upcomingClientIds.has(client.id);
-      if (filter === "all_email") return true;
-      return client.newsletterConsented && eligibleIds.has(client.id);
+      return eligibleIds.has(client.id);
     });
 }
 
