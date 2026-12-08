@@ -120,8 +120,6 @@ const copy: Record<Lang, {
 };
 
 const langs: Lang[] = ['hy', 'ru', 'en'];
-const NEW_YEAR_MASCOT_WALK_LEFT = '/manus-storage/public/isaac-mascot-walk-left_4cfe0ed1.png';
-const NEW_YEAR_MASCOT_WALK_RIGHT = '/manus-storage/public/isaac-mascot-walk-right_d81cde77.png';
 type Countdown = { days: number; hours: number; minutes: number; seconds: number };
 function getNextNewYear() {
   const now = new Date();
@@ -394,12 +392,6 @@ function OriginalHome({ seasonal = false }: { seasonal?: boolean }) {
           <span className="hero-ambient-orb hero-ambient-orb-b" />
           <span className="hero-ambient-grain" />
         </div>
-        {seasonal && <div className="new-year-mascot-stage" aria-hidden="true">
-          <div className="new-year-mascot-walker">
-            <img className="new-year-mascot-walk-left" src={NEW_YEAR_MASCOT_WALK_LEFT} alt="" />
-            <img className="new-year-mascot-walk-right" src={NEW_YEAR_MASCOT_WALK_RIGHT} alt="" />
-          </div>
-        </div>}
         {/* Vertical accent line */}
         <div style={{
           position: 'absolute',
