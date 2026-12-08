@@ -950,3 +950,28 @@ html[lang="hy"] .btn-ghost {
 @keyframes reviews-marquee-scroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .reviews-marquee-track { animation: none; } }
 @media (max-width: 640px) { .reviews-marquee { padding: 3.25rem 0; } .reviews-marquee-heading { margin-bottom: 1rem; } .reviews-marquee-track { gap: .75rem; } .reviews-marquee-card { width: min(17rem, 78vw); min-height: 9.5rem; } }
+
+/* ── New Year mascot integration ── */
+.new-year-hero-side { display: grid; gap: 1rem; align-content: start; }
+.new-year-mascot-card,
+.new-year-mascot-loyalty { position: relative; isolation: isolate; overflow: hidden; margin: 0; border: 1px solid rgba(201, 168, 76, 0.48); background: hsl(var(--card)); box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.16); }
+.new-year-mascot-card { min-height: 22rem; }
+.new-year-mascot-card::after,
+.new-year-mascot-loyalty::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, transparent 55%, rgba(5, 8, 8, 0.76) 100%); }
+.new-year-mascot-card img,
+.new-year-mascot-loyalty img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.01); filter: saturate(0.92) contrast(1.02); }
+.new-year-mascot-card figcaption,
+.new-year-mascot-loyalty figcaption { position: absolute; right: 1rem; bottom: 0.9rem; z-index: 2; margin: 0; color: #f1dd9b; font-size: 0.52rem; letter-spacing: 0.16em; }
+.new-year-mascot-halo { position: absolute; z-index: 0; width: 13rem; height: 13rem; top: 12%; left: 50%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, rgba(238, 204, 124, 0.22), transparent 68%); filter: blur(0.5rem); pointer-events: none; }
+.new-year-loyalty-layout { display: grid; gap: 1.5rem; align-items: stretch; }
+.new-year-mascot-loyalty { min-height: 18rem; }
+@media (min-width: 900px) { .new-year-mascot-card { min-height: 27rem; } .new-year-loyalty-layout { grid-template-columns: minmax(0, 1.25fr) minmax(15rem, 0.75fr); } .new-year-mascot-loyalty { min-height: 100%; } }
+@media (max-width: 640px) { .new-year-mascot-card { min-height: 20rem; } .new-year-mascot-loyalty { min-height: 16rem; } }
+@media (prefers-reduced-motion: no-preference) {
+  .new-year-mascot-card img { animation: new-year-mascot-float 7s ease-in-out infinite; }
+  .new-year-mascot-loyalty img { animation: new-year-mascot-float 8.5s ease-in-out 0.6s infinite reverse; }
+  .new-year-mascot-card:hover img, .new-year-mascot-loyalty:hover img { animation-play-state: paused; transform: scale(1.045) translateY(-0.25rem); transition: transform 700ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .new-year-mascot-halo { animation: new-year-mascot-halo 5s ease-in-out infinite alternate; }
+}
+@keyframes new-year-mascot-float { 0%, 100% { transform: scale(1.01) translate3d(0, 0, 0); } 50% { transform: scale(1.025) translate3d(0, -0.38rem, 0); } }
+@keyframes new-year-mascot-halo { from { opacity: 0.55; transform: translateX(-50%) scale(0.94); } to { opacity: 1; transform: translateX(-50%) scale(1.08); } }
