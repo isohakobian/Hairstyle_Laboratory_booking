@@ -120,8 +120,8 @@ const copy: Record<Lang, {
 };
 
 const langs: Lang[] = ['hy', 'ru', 'en'];
-const NEW_YEAR_MASCOT_REPUBLIC = '/manus-storage/public/isaac-mascot-yerevan-republic-square_d5d18622.png';
-const NEW_YEAR_MASCOT_CASCADE = '/manus-storage/public/isaac-mascot-yerevan-cascade_077803d1.png';
+const NEW_YEAR_MASCOT_WALK_LEFT = '/manus-storage/public/isaac-mascot-walk-left_4cfe0ed1.png';
+const NEW_YEAR_MASCOT_WALK_RIGHT = '/manus-storage/public/isaac-mascot-walk-right_d81cde77.png';
 type Countdown = { days: number; hours: number; minutes: number; seconds: number };
 function getNextNewYear() {
   const now = new Date();
@@ -394,6 +394,12 @@ function OriginalHome({ seasonal = false }: { seasonal?: boolean }) {
           <span className="hero-ambient-orb hero-ambient-orb-b" />
           <span className="hero-ambient-grain" />
         </div>
+        {seasonal && <div className="new-year-mascot-stage" aria-hidden="true">
+          <div className="new-year-mascot-walker">
+            <img className="new-year-mascot-walk-left" src={NEW_YEAR_MASCOT_WALK_LEFT} alt="" />
+            <img className="new-year-mascot-walk-right" src={NEW_YEAR_MASCOT_WALK_RIGHT} alt="" />
+          </div>
+        </div>}
         {/* Vertical accent line */}
         <div style={{
           position: 'absolute',
@@ -463,14 +469,7 @@ function OriginalHome({ seasonal = false }: { seasonal?: boolean }) {
               <span style={{ color: 'hsl(var(--muted-foreground))', fontSize: '0.72rem' }}>{language === 'ru' ? 'Нажми, чтобы узнать, как это работает' : language === 'en' ? 'Tap to see how it works' : 'Սեղմեք՝ իմանալու համար, թե ինչպես է աշխատում'}</span>
             </button>
           </div>
-          <div className={seasonal ? 'new-year-hero-side' : undefined}>
-          {seasonal && (
-            <figure className="new-year-mascot-card">
-              <div className="new-year-mascot-halo" aria-hidden="true" />
-              <img src={NEW_YEAR_MASCOT_REPUBLIC} alt={language === 'ru' ? 'Маскот Isaac на новогодней площади Республики в Ереване' : language === 'en' ? 'Isaac mascot at New Year Republic Square in Yerevan' : 'Իսահակի մասկոտը Երևանի Հանրապետության հրապարակում՝ Ամանորի մթնոլորտում'} />
-              <figcaption className="label-caps">{language === 'ru' ? 'Новый год в Ереване' : language === 'en' ? 'New Year in Yerevan' : 'Ամանորը Երևանում'}</figcaption>
-            </figure>
-          )}
+          <div>
           {(activeAnnouncements ?? []).length > 0 ? (
             <aside className="fade-up fade-up-delay-3" style={{ display: 'grid', gap: '0.75rem' }} aria-label={language === 'ru' ? 'Новости' : language === 'en' ? 'Notices' : 'Նորություններ'}>
               {(activeAnnouncements ?? []).slice(0, 2).map((announcement, index) => (
@@ -636,7 +635,6 @@ function OriginalHome({ seasonal = false }: { seasonal?: boolean }) {
       {/* ── Loyalty card ── */}
       <section id="loyalty" style={{ paddingTop: '5rem', paddingBottom: '5rem', borderTop: '1px solid hsl(var(--border))', position: 'relative', scrollMarginTop: '5rem' }}>
         <div className="container">
-          <div className={seasonal ? 'new-year-loyalty-layout' : ''}>
           <div style={{ maxWidth: '42rem', padding: '1.75rem', border: '1px solid var(--gold-mid)', background: 'linear-gradient(135deg, hsl(var(--secondary)), hsl(var(--card)))' }}>
             <p className="label-caps" style={{ margin: '0 0 0.7rem', color: 'var(--gold-mid)' }}>{c.loyalty.label}</p>
             <h2 className="section-heading" style={{ margin: 0 }}>{c.loyalty.title}</h2>
@@ -656,11 +654,6 @@ function OriginalHome({ seasonal = false }: { seasonal?: boolean }) {
               <button className="btn-primary" onClick={() => setLocation('/booking')}>{c.loyalty.cta} →</button>
               <button className="btn-outline" onClick={() => setLocation('/loyalty')}>{language === 'ru' ? 'Зарегистрироваться бесплатно' : language === 'en' ? 'Join for free' : 'Միանալ անվճար'} →</button>
             </div>
-          </div>
-          {seasonal && <figure className="new-year-mascot-loyalty">
-            <img src={NEW_YEAR_MASCOT_CASCADE} alt={language === 'ru' ? 'Маскот Isaac у Каскада в новогоднем Ереване' : language === 'en' ? 'Isaac mascot by the Cascade in New Year Yerevan' : 'Իսահակի մասկոտը Երևանի Կասկադի մոտ՝ Ամանորի մթնոլորտում'} />
-            <figcaption className="label-caps">{language === 'ru' ? 'Стиль · ритм · бонус' : language === 'en' ? 'Style, routine, reward' : 'Ոճ · ռիթմ · բոնուս'}</figcaption>
-          </figure>}
           </div>
         </div>
       </section>

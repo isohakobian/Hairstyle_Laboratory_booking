@@ -927,6 +927,7 @@ html[lang="hy"] .btn-ghost {
 .new-year-original-home .noise-overlay > div:first-child { background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(217, 184, 115, 0.18) 0%, transparent 70%) !important; }
 .new-year-original-home .hero-ambient-orb-a { background: radial-gradient(circle, #d9b873 0%, transparent 68%); opacity: 0.18; }
 .new-year-original-home .hero-ambient-orb-b { background: radial-gradient(circle, #b8d7c2 0%, transparent 70%); opacity: 0.11; }
+.new-year-original-home .hero-editorial-layout { position: relative; z-index: 2; }
 .new-year-original-home .service-block:hover { background: rgba(217, 184, 115, 0.08); }
 .new-year-original-home .notice-card { background: linear-gradient(145deg, rgba(25, 42, 32, 0.92), rgba(16, 27, 21, 0.9)); border-color: rgba(217, 184, 115, 0.3); }
 .new-year-original-home section, .new-year-original-home footer { border-color: rgba(217, 184, 115, 0.2) !important; }
@@ -951,27 +952,14 @@ html[lang="hy"] .btn-ghost {
 @media (prefers-reduced-motion: reduce) { .reviews-marquee-track { animation: none; } }
 @media (max-width: 640px) { .reviews-marquee { padding: 3.25rem 0; } .reviews-marquee-heading { margin-bottom: 1rem; } .reviews-marquee-track { gap: .75rem; } .reviews-marquee-card { width: min(17rem, 78vw); min-height: 9.5rem; } }
 
-/* ── New Year mascot integration ── */
-.new-year-hero-side { display: grid; gap: 1rem; align-content: start; }
-.new-year-mascot-card,
-.new-year-mascot-loyalty { position: relative; isolation: isolate; overflow: hidden; margin: 0; border: 1px solid rgba(201, 168, 76, 0.48); background: hsl(var(--card)); box-shadow: 0 1.5rem 4rem rgba(0, 0, 0, 0.16); }
-.new-year-mascot-card { min-height: 22rem; }
-.new-year-mascot-card::after,
-.new-year-mascot-loyalty::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(180deg, transparent 55%, rgba(5, 8, 8, 0.76) 100%); }
-.new-year-mascot-card img,
-.new-year-mascot-loyalty img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; transform: scale(1.01); filter: saturate(0.92) contrast(1.02); }
-.new-year-mascot-card figcaption,
-.new-year-mascot-loyalty figcaption { position: absolute; right: 1rem; bottom: 0.9rem; z-index: 2; margin: 0; color: #f1dd9b; font-size: 0.52rem; letter-spacing: 0.16em; }
-.new-year-mascot-halo { position: absolute; z-index: 0; width: 13rem; height: 13rem; top: 12%; left: 50%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, rgba(238, 204, 124, 0.22), transparent 68%); filter: blur(0.5rem); pointer-events: none; }
-.new-year-loyalty-layout { display: grid; gap: 1.5rem; align-items: stretch; }
-.new-year-mascot-loyalty { min-height: 18rem; }
-@media (min-width: 900px) { .new-year-mascot-card { min-height: 27rem; } .new-year-loyalty-layout { grid-template-columns: minmax(0, 1.25fr) minmax(15rem, 0.75fr); } .new-year-mascot-loyalty { min-height: 100%; } }
-@media (max-width: 640px) { .new-year-mascot-card { min-height: 20rem; } .new-year-mascot-loyalty { min-height: 16rem; } }
-@media (prefers-reduced-motion: no-preference) {
-  .new-year-mascot-card img { animation: new-year-mascot-float 7s ease-in-out infinite; }
-  .new-year-mascot-loyalty img { animation: new-year-mascot-float 8.5s ease-in-out 0.6s infinite reverse; }
-  .new-year-mascot-card:hover img, .new-year-mascot-loyalty:hover img { animation-play-state: paused; transform: scale(1.045) translateY(-0.25rem); transition: transform 700ms cubic-bezier(0.23, 1, 0.32, 1); }
-  .new-year-mascot-halo { animation: new-year-mascot-halo 5s ease-in-out infinite alternate; }
-}
-@keyframes new-year-mascot-float { 0%, 100% { transform: scale(1.01) translate3d(0, 0, 0); } 50% { transform: scale(1.025) translate3d(0, -0.38rem, 0); } }
-@keyframes new-year-mascot-halo { from { opacity: 0.55; transform: translateX(-50%) scale(0.94); } to { opacity: 1; transform: translateX(-50%) scale(1.08); } }
+/* ── Separate mascot layer for the future Yerevan video background ── */
+.new-year-mascot-stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.new-year-mascot-walker { position: absolute; left: -10rem; bottom: 0.5rem; width: clamp(7rem, 14vw, 11rem); aspect-ratio: 4 / 5; animation: new-year-mascot-stroll 22s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+.new-year-mascot-walker img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0.7rem 0.65rem rgba(0, 0, 0, 0.22)); }
+.new-year-mascot-walk-left { animation: new-year-mascot-gaze-left 22s linear infinite; }
+.new-year-mascot-walk-right { animation: new-year-mascot-gaze-right 22s linear infinite; }
+@keyframes new-year-mascot-stroll { 0% { transform: translate3d(0, 0, 0) rotate(-1deg); } 18% { transform: translate3d(25vw, -0.25rem, 0) rotate(1deg); } 42% { transform: translate3d(53vw, 0, 0) rotate(-0.5deg); } 68% { transform: translate3d(80vw, -0.2rem, 0) rotate(1deg); } 100% { transform: translate3d(calc(100vw + 11rem), 0, 0) rotate(-1deg); } }
+@keyframes new-year-mascot-gaze-left { 0%, 42% { opacity: 1; } 47%, 100% { opacity: 0; } }
+@keyframes new-year-mascot-gaze-right { 0%, 42% { opacity: 0; } 47%, 100% { opacity: 1; } }
+@media (max-width: 640px) { .new-year-mascot-walker { left: -7rem; bottom: 0.75rem; width: 7.25rem; animation-duration: 18s; } }
+@media (prefers-reduced-motion: reduce) { .new-year-mascot-walker { animation: none; left: auto; right: 1.25rem; } .new-year-mascot-walk-left { animation: none; opacity: 1; } .new-year-mascot-walk-right { display: none; } }
